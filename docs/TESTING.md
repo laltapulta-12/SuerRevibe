@@ -2,34 +2,31 @@
 
 ## Test Suites
 
-- **Unit tests (`npm test`)**: Run with Vitest against pure logic and app middleware (`env`, `app` security headers/error envelope, `money`, `normalize`, `storage`). No database required.
-- **Integration tests (`npm run test:integration`)**: Run serially against a dedicated PostgreSQL database whose name **must end in `_test`** (`TEST_DATABASE_URL`). Scripts refuse to run against any database not ending in `_test`.
+- **Unit tests (`npm test`):** 3 files, **17 tests**. Run with Vitest without requiring a database.
+- **Integration tests (`npm run test:integration`):** 2 files, **10 tests**. Run serially against a dedicated PostgreSQL database whose name **must end in `_test`** (`TEST_DATABASE_URL`). Scripts refuse to run against any database not ending in `_test`.
 
 ## Coverage Areas
 
-### Unit tests
-- Environment validation (missing DB URL, weak JWT secret, wildcard CORS, S3 creds, SameSite/Secure cookie rules)
-- Foundation HTTP tests (security headers, 503 readiness masking, 404/invalid JSON envelope, CORS rejection, error hiding)
-- Money helpers (BDT to paisa conversion, percentage & fixed discounts, caps)
-- Normalization helpers (email, coupon code, transaction ID, slug, YouTube ID extraction & host validation)
-- Storage helpers (filename sanitization, UUID key generation, MIME & size rejection, path traversal prevention)
+### Unit tests (17/17)
+- `env.test.ts` (5): defaults/CORS split, required DB URL & JWT secret, wildcard CORS rejection, S3 credentials requirement, `SameSite=none` requires `COOKIE_SECURE=true`.
+- `app.test.ts` (6): liveness + security headers, 503 readiness masking, 404/invalid JSON envelopes, CORS rejection, `/` serves integrated frontend with CSP allowing `youtube-nocookie.com`, unexpected error masking.
+- `utils.test.ts` (6): BDT-to-paisa conversion, percentage discount with cap, fixed discount cap, normalization (email/coupon/trx/slug), YouTube video ID extraction & host validation, storage filename sanitization/key validation/MIME & size rejection.
 
-### Integration tests
-- Database constraints (`constraints.test.ts`): duplicate enrollments, normalized email, partial unique payment index & resubmission after rejection, cross-user payment FK, cross-course quiz section trigger
-- End-to-end API flows (`api.test.ts`):
-  - Auth: register, duplicate email, login, invalid credentials, `/auth/me`, refresh rotation, reuse detection revoking family, logout, password change
-  - Authorization: student blocked from admin routes, instructor blocked from another instructor's course, unenrolled student blocked from paid lessons, student blocked from another student's submission
-  - Courses & enrollments: create, publish, search/filter/pagination, free enrollment, duplicate enrollment blocked, paid direct enrollment returns 402
-  - Coupons & concurrency: valid, expired, inactive, min order, course restriction, concurrent `maxUses` protection
-  - Orders & payments: create order, 100%-off instant fulfillment, submit payment, amount mismatch, admin reject & resubmit, admin approve + automatic enrollment, duplicate approval returns 409
-  - Assignments: submit, deadline/late rejection, grading bounds, unauthorized access
-  - Quizzes: answer secrecy (`isCorrect` never leaked before submit), attempt limits, `MCQ_SINGLE` & `MCQ_MULTIPLE` auto-grading, passing score, result secrecy while in progress
-  - Progress, reviews & wishlist: lesson completion, completion % calculation, enrolled-only review, duplicate review blocked, wishlist add/list/remove
-  - Admin: dashboard KPIs, revenue reporting, user deactivation revoking access
+### Integration tests (10/10)
+- `constraints.test.ts` (5): duplicate enrollment rejected, non-lowercase email rejected, one open payment per order & resubmission after rejection, cross-user payment FK rejected, cross-course quiz section trigger rejected.
+- `api.test.ts` (5 comprehensive end-to-end flows):
+  - Auth: register (ignores spoofed role), duplicate email, login, invalid credentials, `/auth/me`, refresh rotation, reuse detection revoking family.
+  - Authorization & OpenAPI: student blocked from admin, unauthenticated blocked, OpenAPI 3.1 JSON valid.
+  - Academic/courses/lessons/enrollments: institutions, categories, course creation, cross-instructor edit blocked, YouTube URL extraction, publish, preview vs locked paid lesson gating, direct paid enroll returns 402, free enroll + duplicate blocked, search & pagination.
+  - Commerce & concurrency: limited coupon concurrency (`FOR UPDATE`, exactly 1 wins `[201, 409]`), expired coupon, amount mismatch, reject & resubmit same transaction ID, approve + atomic enrollment, duplicate approval 409, unlocked paid lesson access.
+  - Learning, engagement, dashboards & admin: assignment multipart PDF upload, cross-student submission blocked, grading bounds, quiz `MCQ_SINGLE` & `MCQ_MULTIPLE` auto-grading + answer secrecy (`isCorrect` never leaked before submit), attempt limits, progress % based on required lessons only, enrolled-only reviews + duplicate blocked, wishlist add/list/remove, `GET /courses/mine`, `GET /courses/:courseId/enrollments` (+ cross-instructor 403), `GET /assignments/me/submissions`, `GET /quizzes/:id/attempts/me`, `/notifications` list/read/read-all, admin dashboard KPIs & reports, user deactivation immediate revocation.
 
 ## Running Tests
 
 ```powershell
+npm run lint
+npm run typecheck
 npm test
 npm run test:integration
+npm run build
 ```

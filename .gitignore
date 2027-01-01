@@ -4,6 +4,7 @@
 /uploads/
 /src/generated/
 /files.zip
+*.pdf
 .env
 .env.*
 !.env.example
