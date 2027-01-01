@@ -25,6 +25,7 @@ npm run prisma:seed           # seeds admin, instructor, students, DIU departmen
 npm run dev                   # starts server on http://localhost:4000
 ```
 
+- **Website (Frontend + Backend combined):** `http://localhost:4000/`
 - **API Base URL:** `http://localhost:4000/api/v1`
 - **Swagger UI:** `http://localhost:4000/api/docs`
 - **OpenAPI Spec JSON:** `http://localhost:4000/api/openapi.json`

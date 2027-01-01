@@ -23,6 +23,7 @@ COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/prisma.config.ts ./prisma.config.ts
 COPY --from=builder /app/src/generated ./src/generated
+COPY public ./public
 
 # Ensure runtime writes only to uploads if local storage is used in non-S3 containers.
 RUN mkdir -p /app/uploads && chown -R node:node /app

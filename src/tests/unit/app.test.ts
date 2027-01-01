@@ -46,6 +46,14 @@ describe('foundation', () => {
     expect(res.headers['access-control-allow-origin']).toBeUndefined();
   });
 
+  it('serves the integrated frontend on / with CSP allowing YouTube embeds', async () => {
+    const res = await request(build()).get('/');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toContain('text/html');
+    expect(res.text).toContain('SuperRevibe');
+    expect(res.headers['content-security-policy']).toContain('youtube-nocookie.com');
+  });
+
   it('hides unexpected error details', () => {
     const error = toPublicError(new Error('secret stack'));
     expect([error.status, error.message]).toEqual([500, 'Something went wrong']);

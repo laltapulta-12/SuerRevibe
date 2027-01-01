@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import path from 'node:path';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
@@ -60,8 +61,23 @@ export function createApp({
     }),
   );
 
-  // Strict security headers on API routes; relax CSP only for Swagger UI assets.
-  const apiHelmet = helmet();
+  // Strict security headers on API & frontend routes; relax CSP only for Swagger UI assets.
+  const apiHelmet = helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", 'data:', 'https:'],
+        frameSrc: ["'self'", 'https://www.youtube-nocookie.com'],
+        connectSrc: ["'self'"],
+        fontSrc: ["'self'", 'https:', 'data:'],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+      },
+    },
+  });
   app.use((req, res, next) => {
     if (req.path.startsWith('/api/docs')) return next();
     return apiHelmet(req, res, next);
@@ -70,6 +86,10 @@ export function createApp({
   app.use(cors({ origin: corsOrigins, credentials: true }));
   app.use(cookieParser());
   app.use(express.json({ limit: '100kb' }));
+
+  // Serve the integrated SuperRevibe web frontend from public/
+  const publicDir = path.resolve(process.cwd(), 'public');
+  app.use(express.static(publicDir, { index: 'index.html' }));
 
   const apiPublicUrl = context?.env.API_PUBLIC_URL ?? 'http://localhost:4000';
   const openApiSpec = buildOpenApiSpec(apiPublicUrl);
